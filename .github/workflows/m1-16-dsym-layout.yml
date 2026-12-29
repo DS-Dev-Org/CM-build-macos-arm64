@@ -1,0 +1,67 @@
+name: M1-16 只读复现 Cargo 的 dSYM 输出
+on:
+  push:
+    branches: [validation/m1-16-dsym-layout]
+permissions:
+  contents: read
+cache-mode: none
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: DS-Dev-Org/CM
+          ref: 822155fec928a2d16d69713205c76fd7eaa04758
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --target x86_64-apple-darwin
+      - name: 两个架构各用一次真实 Cargo 输出核对旧版拒绝原因
+        env:
+          RUSTUP_TOOLCHAIN: '1.99.1'
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, sys, tempfile
+          from pathlib import Path
+          sys.path.insert(0, str(Path("xtask/src/ci").resolve()))
+          from symbols import tool, separate, pair
+          source = tool("git", "rev-parse", "HEAD").strip()
+          assert source == "822155fec928a2d16d69713205c76fd7eaa04758"
+          results = []
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              manifest = root / "Cargo.toml"
+              manifest.write_text('[package]\nname="cm"\nversion="0.1.0"\nedition="2024"\n[profile.release]\ndebug="line-tables-only"\nsplit-debuginfo="packed"\nstrip=false\nlto="thin"\ncodegen-units=4\n')
+              (root/"src").mkdir()
+              (root/"src/main.rs").write_text('fn main() { println!("cm"); }')
+              tool("cargo", "generate-lockfile", "--offline", "--manifest-path", manifest)
+              for arch in ("aarch64", "x86_64"):
+                  t = arch + "-apple-darwin"
+                  tool("cargo", "build", "--release", "--locked", "--offline", "--timings", "--manifest-path", manifest, "--target", t)
+                  folder = root / "target" / t / "release"
+                  binary, debug = folder/"cm", folder/"cm.dSYM"
+                  target = debug.resolve(strict=True)
+                  assert target.is_relative_to(folder.resolve())
+                  row = dict(target=t, root_link=debug.is_symlink(), relative_target=target.relative_to(folder.resolve()).as_posix(),
+                             absolute=debug.readlink().is_absolute() if debug.is_symlink() else False,
+                             inner_links=[p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_symlink()],
+                             dwarf=[p.name for p in (target/"Contents/Resources/DWARF").iterdir()],
+                             identity=pair(binary, debug, t))
+                  try:
+                      separate(binary, t, root/"out")
+                      row["result"] = "accepted"
+                  except ValueError as exc:
+                      row["result"] = str(exc)
+                  print(json.dumps(row, ensure_ascii=False))
+                  results.append(row)
+          Path("layout.json").write_text(json.dumps(dict(source=source, rows=results, rust=tool("rustc","--version").strip(),
+              worker=os.environ["GITHUB_SHA"], run=int(os.environ["GITHUB_RUN_ID"]), attempt=int(os.environ["GITHUB_RUN_ATTEMPT"])), indent=2))
+          assert all(r["result"] == "符号包含链接" for r in results)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dsym-layout
+          path: layout.json
+          if-no-files-found: error
+          retention-days: 14
