@@ -1,0 +1,115 @@
+name: M1-18 macos-arm64 standard 解包与集成验收
+on:
+  push:
+    branches: [validation/m1-18-six-platforms]
+    paths: [.github/workflows/m118-desktop-accept-macos.yml]
+permissions:
+  contents: read
+  actions: read
+cache-mode: none
+jobs:
+  native:
+    if: github.repository == 'DS-Dev-Org/CM-build-macos-arm64'
+    runs-on: macos-26
+    timeout-minutes: 85
+    defaults:
+      run:
+        shell: bash
+    env:
+      CM_ORIGIN: '{"source":"8dea85aec409e5b3a970423788f8119b69b3759b","platform":"macos-arm64","lane":"standard","repository":"DS-Dev-Org/CM-build-macos-arm64","target":"aarch64-apple-darwin","host_run":52962535375,"host_workflow":"2bce104f123a50972cfa3cb4c7577c2ca60d84a5","worker_run":52962535255,"worker_workflow":"2bce104f123a50972cfa3cb4c7577c2ca60d84a5","cases_run":52932596669,"cases":{"capabilities.json":"c5b47cfd4bd3ddcf5328a72dbbe741bbac0be759a26eb7b8f9606d458918386e","keychain.log":"71473ef5f6b12758a00b358c0f5afa71cbeef5f6662d29bb9e7075a7b730b7c9","fixtures.tar.gz":"db83e8152ae2aae35cc6699ed9206eee68f5959ce935e23c28ef0b0ab4b70f5f","rustc":"e61cba8ded8c60e985f759f74a221c4773649021477d00b44c7af411eb8c218c","sha256":"7e49b4d991be8938ab1bd656c7e50e4c54bd9d8c2f622d498a86b842c961e9d7","translate-0.1.0-macos-arm64.cmod":"e22f981be8165eb85c162d65f9285f58e391a955dbd29557e75b4174224415e6","translate-0.1.1-macos-arm64.cmod":"e2d754dd661c02cad659392b0da206343a39fd9cca9c0d789dcfbbdfa4c78c1d","source":"aa5aa6a8ef63e093fc80d7e6a90773c6c28be5fb029f3879dc0710bba46d2e30"},"codex":"b945d88aa513c6eaa7bb8cacf8e81622e87653e72b205babacd8962362000915","LICENSE":"d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc","NOTICE":"9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915","rg":"54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0","pairs":{"cm":{"address":"0x0000000100afd1f8","before":{"name":"cm","sha256":"78d1cb38ff2572cac41e119ededf1c58d638ac0ceef60b9a255b65e95837539a","size":419221056},"elapsed_us":77292445,"function":"main","identity":"56D66F1B-65D5-36C0-9891-8309199C767A:arm64","program":{"name":"cm","sha256":"2c4cf095f1fde014d45421835ffeea5f9262892a7368dc08f9eb44bae526846c","size":284637728},"symbols":{"name":"cm-macos-arm64-symbols.tar.gz","sha256":"b715661ee0953015bbd257d9a8879987be3c7995e1789252bf4b010e5f950b55","size":409924954},"target":"aarch64-apple-darwin"},"cm-mod-host":{"target":"aarch64-apple-darwin","identity":"712ED400-02C6-37AF-9FC3-894FE67C2A55:arm64","before":{"name":"cm-mod-host","size":6041248,"sha256":"dd7196bbb8c37ebb4877a7e9c430936e8a5d8f667030a3784142b1197b9423d1"},"program":{"name":"cm-mod-host","size":4475368,"sha256":"d9aa5a7d76de2f1c3605489fc6d693a35b05590fb29ba39554ff8ddc5039aaa1"},"symbols":{"name":"cm-mod-host-macos-arm64-symbols.tar.gz","size":6716991,"sha256":"ada491cd446f4e2c90a01d671b452cffa86c934323ee3953a1c17c8314d1efb3"},"address":"0x000000010008ec58","function":"main","elapsed_us":3262020}}}'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: DS-Dev-Org/CM
+          ref: 8dea85aec409e5b3a970423788f8119b69b3759b
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: '18339639495'
+          run-id: '52962535375'
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: incoming
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: '18341495539'
+          run-id: '52962535375'
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: incoming
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: '18329172210'
+          run-id: '52962535255'
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: incoming
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: '18329202114'
+          run-id: '52962535255'
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: incoming
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: '18316537028'
+          run-id: '52932596669'
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: incoming/cases
+      - name: 核对固定上游程序和许可
+        working-directory: incoming
+        run: |
+          curl --retry 2 -fsSL 'https://github.com/openai/codex/releases/download/rust-v0.175.0/codex-package-aarch64-apple-darwin.tar.gz' -o codex.tar.gz
+          echo 'b945d88aa513c6eaa7bb8cacf8e81622e87653e72b205babacd8962362000915  codex.tar.gz' | shasum -a 256 -c -
+          for name in LICENSE NOTICE; do
+            curl --retry 2 -fsSL "https://raw.githubusercontent.com/openai/codex/e238de1bcd1053af0d24da373a37391f5dd4df63/$name" -o "codex-$name"
+          done
+          curl --retry 2 -fsSL 'https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz' -o ripgrep.tar.gz
+          echo '54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0  ripgrep.tar.gz' | shasum -a 256 -c -
+      - name: 验证两份符号、交换拒绝与整包复核
+        run: |
+          test "$(git rev-parse HEAD)" = "8dea85aec409e5b3a970423788f8119b69b3759b"
+          python3 -X utf8 -I -B -u xtask/src/ci/desktop_release.py
+          cd target/desktop/restored
+          test ! -e codex-resources/bwrap
+          test "$(uname -m)" = arm64
+          if [[ "arm64" == x86_64 ]]; then
+            test "$(arch -x86_64 /usr/sbin/sysctl -in sysctl.proc_translated)" = 1
+          fi
+          for item in bin/cm bin/cm-mod-host; do
+            test "$(lipo -archs "$item")" = "arm64"
+            printf 'CM_APPLE_NATIVE %s %s\n' "$item" "$(lipo -archs "$item")"
+          done
+          for item in bin/codex-code-mode-host bin/codex-exec-server codex-resources/voice/bin/codex-voice-host codex-path/rg; do
+            test -x "$item"
+            shasum -a 256 "$item"
+          done
+          echo "CM_APPLE_EXECUTION arch=arm64 translated=0"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: runtime-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            target/desktop/cm-macos-arm64.tar.gz
+      - name: 实测管理、翻译、重载、恢复、审批和系统沙箱
+        run: python3 -X utf8 -I -B -u xtask/src/ci/desktop_accept.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: accept-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 6
+          path: |
+            target/desktop/release.json
+            target/desktop/checks.json
